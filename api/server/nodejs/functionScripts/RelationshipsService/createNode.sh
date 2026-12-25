@@ -11,8 +11,8 @@ friendlyName=$(date -u +%Y%m%dT%H%M%SZ)
 filename=${friendlyName}_node.json
 echo '{{body}}' | sed 's:^.\(.*\).$:\1:' > $filename
 
-nodeid=$(cat $filename | jq .nodeida | tr -d '"')
-fileid=$(cat $filename | jq .nodeidb | tr -d '"')
+nodeid=$(cat $filename | jq .nodeid | tr -d '"')
+fileid=$(cat $filename | jq .fileid | tr -d '"')
 
 result=$(peer chaincode \
       invoke \
