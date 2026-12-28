@@ -56,14 +56,15 @@ class MyServer(BaseHTTPRequestHandler):
         with ipfshttpclient.connect("/dns/ipfs-rpc-api/tcp/5001/http") as client:
             graph = client.files.read(
                 "/graph.json").decode('utf-8')
-            log.info(graph)
             graphData = json.loads(graph)
 
             log.info("Appending to %s: %s", key, data)
             graphData[key].append(data)
 
             graphStr = json.dumps(graphData)
-            log.info("Writing updated graph content: %s", graphStr)
+            log.info("Writing updated graph: %s nodes, %s edges, %s bytes",
+                     len(graphData["nodes"]), len(graphData["edges"]),
+                     len(graphStr))
             response = client.files.write(
                 "/graph.json", io.BytesIO(graphStr.encode('utf-8')), create=True, truncate=True)
             log.info(response)
