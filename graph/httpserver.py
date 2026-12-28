@@ -12,6 +12,7 @@ from graphProcessor import validateNodeData, validateRelationshipData
 hostName = "0.0.0.0"
 serverPort = 5678
 maxBodyBytes = 1024 * 1024
+requestTimeoutSeconds = 10
 log = logging.getLogger(__name__)
 
 
@@ -29,6 +30,10 @@ def configureLogging():
 
 
 class MyServer(BaseHTTPRequestHandler):
+    # The server handles one request at a time, so a client that stalls
+    # mid-request must not be allowed to hold the socket open forever.
+    timeout = requestTimeoutSeconds
+
     def parse_body(self, jsonData):
         if not isinstance(jsonData, dict) or "Type" not in jsonData:
             raise ValueError("Unrecognized data, no type provided")
