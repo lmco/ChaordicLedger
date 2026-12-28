@@ -83,12 +83,16 @@ class MyServer(BaseHTTPRequestHandler):
 
     def do_POST(self):
         '''Reads post request body'''
+        raw_content_len = self.headers.get('Content-Length')
+        if raw_content_len is None:
+            self._send_json(411, {"error": "A Content-Length header is required"})
+            return
         try:
-            content_len = int(self.headers.get('Content-Length'))
+            content_len = int(raw_content_len)
             if content_len < 0:
                 raise ValueError("negative Content-Length")
-        except (TypeError, ValueError):
-            self._send_json(411, {"error": "A valid Content-Length header is required"})
+        except ValueError:
+            self._send_json(400, {"error": "Content-Length must be a non-negative integer"})
             return
         if content_len > maxBodyBytes:
             self._send_json(413, {"error": f"Request body exceeds {maxBodyBytes} bytes"})
@@ -108,9 +112,10 @@ class MyServer(BaseHTTPRequestHandler):
 
         try:
             self.write_data(key, data)
-        except Exception as e:
+        except Exception:
+            # The detail stays in the log; it can name internal addresses.
             log.exception("Failed to update graph")
-            self._send_json(500, {"error": str(e)})
+            self._send_json(500, {"error": "Failed to update graph"})
             return
 
         self._send_json(200, {"response": jsonData})
