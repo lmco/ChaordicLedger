@@ -21,4 +21,7 @@ ENV MODE="init"
 ENV NODE="{}"
 ENV RELATIONSHIP="{}"
 
+# Run unprivileged; the job only needs to read its script and reach IPFS.
+USER 10001:10001
+
 ENTRYPOINT python ./graphProcessor.py -i $IPFS_API_SERVER -m "$MODE" -n "$NODE" -r "$RELATIONSHIP"

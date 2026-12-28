@@ -19,6 +19,9 @@ ENV HTTP_PROXY=
 ENV HTTPS_PROXY=
 ENV PYTHONUNBUFFERED=1
 
+# Run unprivileged; 5678 is not a privileged port.
+USER 10001:10001
+
 EXPOSE 5678/tcp
 
 CMD [ "python", "-u", "./httpserver.py" ]
