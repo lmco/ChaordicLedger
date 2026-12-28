@@ -9,6 +9,9 @@ LABEL org.opencontainers.image.vendor="Lockheed Martin Corporation"
 LABEL org.opencontainers.image.version="0.0.1"
 
 WORKDIR /
+
+RUN pip install --no-cache-dir ipfshttpclient==0.7.0
+
 COPY graphProcessor.py ./
 
 ENV HTTP_PROXY=
@@ -17,7 +20,5 @@ ENV IPFS_API_SERVER=/dns/ipfs-rpc-api/tcp/5001/http
 ENV MODE="init"
 ENV NODE="{}"
 ENV RELATIONSHIP="{}"
-
-RUN pip install ipfshttpclient
 
 ENTRYPOINT python ./graphProcessor.py -i $IPFS_API_SERVER -m "$MODE" -n "$NODE" -r "$RELATIONSHIP"

@@ -10,14 +10,14 @@ LABEL org.opencontainers.image.version="0.0.1"
 
 WORKDIR /
 
+RUN pip install --no-cache-dir ipfshttpclient==0.7.0
+
 COPY httpserver.py ./
 COPY graphProcessor.py ./
 
 ENV HTTP_PROXY=
 ENV HTTPS_PROXY=
 ENV PYTHONUNBUFFERED=1
-
-RUN pip install ipfshttpclient
 
 EXPOSE 5678/tcp
 
