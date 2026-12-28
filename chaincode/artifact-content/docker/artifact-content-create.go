@@ -253,10 +253,14 @@ func PostToGraph(nodedata NodeData, url string) {
 			// resp is nil here: closing its body would panic, and the
 			// transaction with it, whenever the graph service is down.
 			fmt.Println("Error sending node data creation request: ", err)
-		} else {
-			fmt.Println("Request executed")
-			defer resp.Body.Close()
+			return
 		}
+		defer resp.Body.Close()
+		if resp.StatusCode < 200 || resp.StatusCode > 299 {
+			fmt.Println("Graph service rejected node data creation request: ", resp.Status)
+			return
+		}
+		fmt.Println("Request executed")
 	}
 }
 

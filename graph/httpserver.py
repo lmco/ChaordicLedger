@@ -7,9 +7,12 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import logging
 import sys
 
+from graphProcessor import validateNodeData, validateRelationshipData
+
 hostName = "0.0.0.0"
 serverPort = 5678
 maxBodyBytes = 1024 * 1024
+requestTimeoutSeconds = 10
 log = logging.getLogger(__name__)
 
 
@@ -27,6 +30,10 @@ def configureLogging():
 
 
 class MyServer(BaseHTTPRequestHandler):
+    # The server handles one request at a time, so a client that stalls
+    # mid-request must not be allowed to hold the socket open forever.
+    timeout = requestTimeoutSeconds
+
     def parse_body(self, jsonData):
         if not isinstance(jsonData, dict) or "Type" not in jsonData:
             raise ValueError("Unrecognized data, no type provided")
@@ -36,8 +43,10 @@ class MyServer(BaseHTTPRequestHandler):
         datatype = jsonData["Type"]
         data = jsonData["Data"]
         if datatype == "node":
+            validateNodeData(data)
             key = "nodes"
         elif datatype == "relationship":
+            validateRelationshipData(data)
             key = "edges"
         else:
             raise ValueError(f"Unrecognized type: {datatype}")
@@ -47,14 +56,15 @@ class MyServer(BaseHTTPRequestHandler):
         with ipfshttpclient.connect("/dns/ipfs-rpc-api/tcp/5001/http") as client:
             graph = client.files.read(
                 "/graph.json").decode('utf-8')
-            log.info(graph)
             graphData = json.loads(graph)
 
             log.info("Appending to %s: %s", key, data)
             graphData[key].append(data)
 
             graphStr = json.dumps(graphData)
-            log.info("Writing updated graph content: %s", graphStr)
+            log.info("Writing updated graph: %s nodes, %s edges, %s bytes",
+                     len(graphData["nodes"]), len(graphData["edges"]),
+                     len(graphStr))
             response = client.files.write(
                 "/graph.json", io.BytesIO(graphStr.encode('utf-8')), create=True, truncate=True)
             log.info(response)
@@ -73,12 +83,16 @@ class MyServer(BaseHTTPRequestHandler):
 
     def do_POST(self):
         '''Reads post request body'''
+        raw_content_len = self.headers.get('Content-Length')
+        if raw_content_len is None:
+            self._send_json(411, {"error": "A Content-Length header is required"})
+            return
         try:
-            content_len = int(self.headers.get('Content-Length'))
+            content_len = int(raw_content_len)
             if content_len < 0:
                 raise ValueError("negative Content-Length")
-        except (TypeError, ValueError):
-            self._send_json(411, {"error": "A valid Content-Length header is required"})
+        except ValueError:
+            self._send_json(400, {"error": "Content-Length must be a non-negative integer"})
             return
         if content_len > maxBodyBytes:
             self._send_json(413, {"error": f"Request body exceeds {maxBodyBytes} bytes"})
@@ -98,9 +112,10 @@ class MyServer(BaseHTTPRequestHandler):
 
         try:
             self.write_data(key, data)
-        except Exception as e:
+        except Exception:
+            # The detail stays in the log; it can name internal addresses.
             log.exception("Failed to update graph")
-            self._send_json(500, {"error": str(e)})
+            self._send_json(500, {"error": "Failed to update graph"})
             return
 
         self._send_json(200, {"response": jsonData})
