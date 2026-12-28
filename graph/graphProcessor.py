@@ -49,6 +49,7 @@ def validateNode(content):
     # An empty object means "no node given".
     if possibleNode != {}:
         validateNodeData(possibleNode)
+    return possibleNode
 
 
 def validateRelationship(content):
@@ -56,12 +57,7 @@ def validateRelationship(content):
     # An empty object means "no relationship given".
     if possibleRelationship != {}:
         validateRelationshipData(possibleRelationship)
-
-
-def validateMode(mode):
-    if mode is None or mode not in ["init", "read", "write"]:
-        raise Exception(
-            f"Invalid mode: {mode}. Valid modes: [init|read|write]")
+    return possibleRelationship
 
 
 def validateArgs():
@@ -79,6 +75,7 @@ def validateArgs():
                         "--mode",
                         action="store",
                         help="Execution mode: [init|read|write]",
+                        choices=["init", "read", "write"],
                         required=False,
                         default="init")
     parser.add_argument("-n",
@@ -96,27 +93,23 @@ def validateArgs():
 
     args = parser.parse_args()
 
-    validateMode(args.mode)
-    validateNode(args.node)
-    validateRelationship(args.relationship)
+    node = validateNode(args.node)
+    relationship = validateRelationship(args.relationship)
 
     client = ipfshttpclient.connect(args.ipfsapiserver)
 
-    return (client, args.mode, args.node, args.relationship)
+    return (client, args.mode, node, relationship)
 
 
 if __name__ == "__main__":
     starttime = datetime.utcnow()
 
     configureLogging()
-    (client, mode, node, relationship) = validateArgs()
+    (client, mode, jsonNode, jsonRelationship) = validateArgs()
 
     log.info("Mode: %s", mode)
-    log.info("Node: %s", node)
-    log.info("Relationship: %s", relationship)
-
-    jsonNode = json.loads(node)
-    jsonRelationship = json.loads(relationship)
+    log.info("Node: %s", jsonNode)
+    log.info("Relationship: %s", jsonRelationship)
 
     if mode == "init":
         initialGraphState = {"nodes": [], "edges": []}
@@ -139,11 +132,11 @@ if __name__ == "__main__":
         jsonData = json.loads(
             client.files.read("/graph.json").decode('utf-8'))
         if len(jsonNode) > 0:
-            log.info("Appending node: %s", node)
+            log.info("Appending node: %s", jsonNode)
             jsonData["nodes"].append(jsonNode)
 
         if len(jsonRelationship) > 0:
-            log.info("Appending relationship: %s", relationship)
+            log.info("Appending relationship: %s", jsonRelationship)
             jsonData["edges"].append(jsonRelationship)
 
         jsonStr = json.dumps(jsonData)
@@ -153,8 +146,6 @@ if __name__ == "__main__":
                                       create=True,
                                       truncate=True)
         log.info("Response from IPFS File API Client: %s", response)
-    else:
-        log.error("Invalid mode %s provided.", mode)
 
     endtime = datetime.utcnow()
     log.info("Done modifying graph file. Execution completed in %s",
