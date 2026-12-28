@@ -7,6 +7,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import logging
 import sys
 
+from graphProcessor import validateNodeData, validateRelationshipData
+
 hostName = "0.0.0.0"
 serverPort = 5678
 maxBodyBytes = 1024 * 1024
@@ -36,8 +38,10 @@ class MyServer(BaseHTTPRequestHandler):
         datatype = jsonData["Type"]
         data = jsonData["Data"]
         if datatype == "node":
+            validateNodeData(data)
             key = "nodes"
         elif datatype == "relationship":
+            validateRelationshipData(data)
             key = "edges"
         else:
             raise ValueError(f"Unrecognized type: {datatype}")

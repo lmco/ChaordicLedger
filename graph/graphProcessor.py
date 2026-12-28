@@ -23,23 +23,39 @@ def configureLogging():
 
 
 def throwIfMissingElement(typeName, elementname, content):
-    if elementname not in content:
-        raise Exception(
+    # Element names are matched without regard to case: the chaincode sends
+    # "NodeID" where the command line documents "nodeid".
+    if elementname.lower() not in (str(key).lower() for key in content):
+        raise ValueError(
             f'A {typeName} must contain the element \"{elementname}\".')
+
+
+def validateNodeData(node):
+    if not isinstance(node, dict):
+        raise ValueError("A node must be a JSON object.")
+    throwIfMissingElement("node", "nodeid", node)
+    throwIfMissingElement("node", "fileid", node)
+
+
+def validateRelationshipData(relationship):
+    if not isinstance(relationship, dict):
+        raise ValueError("A relationship must be a JSON object.")
+    throwIfMissingElement("relationship", "nodeida", relationship)
+    throwIfMissingElement("relationship", "nodeidb", relationship)
 
 
 def validateNode(content):
     possibleNode = json.loads(content)
-    if len(possibleNode) > 0:
-        throwIfMissingElement("node", "nodeid", possibleNode)
-        throwIfMissingElement("node", "fileid", possibleNode)
+    # An empty object means "no node given".
+    if possibleNode != {}:
+        validateNodeData(possibleNode)
 
 
 def validateRelationship(content):
     possibleRelationship = json.loads(content)
-    if len(possibleRelationship) > 0:
-        throwIfMissingElement("relationship", "nodeida", possibleRelationship)
-        throwIfMissingElement("relationship", "nodeidb", possibleRelationship)
+    # An empty object means "no relationship given".
+    if possibleRelationship != {}:
+        validateRelationshipData(possibleRelationship)
 
 
 def validateMode(mode):
